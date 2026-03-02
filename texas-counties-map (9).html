@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Aik Bekar Resonant Areas</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Source Sans 3','Helvetica Neue',Arial,sans-serif;background:#eee;height:100vh;display:flex;flex-direction:column}
+.topbar{background:#fff;border-bottom:2px solid #ddd;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:1001;flex-wrap:wrap;gap:6px}
+.topbar h1{font-size:17px;font-weight:700;color:#1a1a1a;letter-spacing:-.5px;text-transform:uppercase}
+.topbar .sub{font-size:10px;color:#888;margin-left:6px}
+.tr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{color:#fff;font-weight:700;font-size:9px;padding:2px 6px;border-radius:3px;white-space:nowrap}
+.tb{background:#fff;border:1px solid #ccc;padding:3px 8px;font-size:10px;color:#555;cursor:pointer;font-family:inherit}
+.tb:hover{background:#f0f0ec}.tb.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.tile-btns{display:flex}.tile-btns .tb:first-child{border-radius:4px 0 0 4px}.tile-btns .tb:last-child{border-radius:0 4px 4px 0}.tile-btns .tb+.tb{border-left:none}
+#map{flex:1;width:100%}
+.vb{background:#fff;border:1px solid #ccc;padding:3px 8px;font-size:10px;color:#555;cursor:pointer;font-family:inherit;border-radius:4px}
+.vb:hover{background:#f0f0ec}.vb.active{background:#c41e24;color:#fff;border-color:#c41e24}
+.panel{position:absolute;top:44px;right:0;bottom:0;width:250px;z-index:1000;background:#fff;border-left:1px solid #ddd;overflow-y:auto;font-size:11px;display:none;box-shadow:-2px 0 12px rgba(0,0,0,.08)}
+.panel h3{font-size:12px;padding:8px 10px 4px;color:#1a1a1a;position:sticky;top:0;background:#fff;border-bottom:1px solid #eee;margin:0;z-index:1}
+.panel .rg{padding:3px 10px;font-size:9px;font-weight:700;color:#555;margin-top:7px;text-transform:uppercase;letter-spacing:.5px}
+.panel .it{padding:2px 10px;cursor:pointer;color:#555;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.panel .it:hover{color:#c41e24;background:#fafafa}
+.list-btn{background:#fff;border:1px solid #ccc;padding:3px 8px;font-size:10px;color:#555;cursor:pointer;font-family:inherit;border-radius:4px}
+.list-btn:hover{background:#f0f0ec}
+.leaflet-popup-content-wrapper{background:#fff!important;border-radius:6px!important;border:1px solid #ddd!important;box-shadow:0 4px 16px rgba(0,0,0,.15)!important;font-family:'Source Sans 3',sans-serif!important}
+.leaflet-popup-tip{background:#fff!important}.leaflet-popup-content{margin:7px 11px!important;font-size:13px!important}
+.pn{font-weight:700;font-size:13px;color:#1a1a1a}.pr{font-size:10px;color:#888;margin-top:1px}.pnt{font-size:10px;color:#c41e24;margin-top:1px}
+.ps{display:inline-block;color:#fff;font-size:8px;font-weight:700;padding:1px 4px;border-radius:2px;margin-left:3px}
+.pbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:1001;background:rgba(255,255,255,.95);border:1px solid #ddd;border-radius:6px;padding:6px 14px;font-size:10px;color:#555;box-shadow:0 2px 8px rgba(0,0,0,.1);text-align:center;min-width:300px}
+.pbar .bar{height:3px;background:#eee;border-radius:2px;margin-top:3px;overflow:hidden}
+.pbar .fill{height:100%;background:#c41e24;border-radius:2px;transition:width .2s}
+.info-badge{position:absolute;bottom:10px;right:10px;z-index:1000;background:rgba(255,255,255,.9);border:1px solid #ddd;border-radius:4px;padding:3px 8px;font-size:9px;color:#999}
+</style></head><body>
+<div class="topbar">
+ <div style="display:flex;align-items:baseline;flex-wrap:wrap"><h1>Aik Bekar Resonant Areas</h1><span class="sub">Repdigit Resonant Areas List</span></div>
+ <div class="tr">
+  <span class="badge" style="background:#c41e24">48 TX</span>
+  <span class="badge" style="background:#2980b9">17 US</span>
+  <span class="badge" style="background:#16a085">11 PROV</span>
+  <span class="badge" style="background:#555">149 CITIES</span>
+  <div style="display:flex;gap:3px">
+   <button class="vb active" onclick="SV('world')" id="vb-world">World</button>
+   <button class="vb" onclick="SV('tx')" id="vb-tx">Texas</button>
+   <button class="vb" onclick="SV('us')" id="vb-us">US</button>
+   <button class="vb" onclick="SV('pnw')" id="vb-pnw">PNW</button>
+  </div>
+  <div class="tile-btns">
+   <button class="tb active" onclick="ST('roadmap')" id="btn-roadmap">Map</button>
+   <button class="tb" onclick="ST('terrain')" id="btn-terrain">Terrain</button>
+   <button class="tb" onclick="ST('satellite')" id="btn-satellite">Satellite</button>
+  </div>
+  <button class="list-btn" onclick="TP()">&#9776; List</button>
+ </div>
+</div>
+<div id="map"></div>
+<div class="panel" id="panel"><span style="position:absolute;top:5px;right:7px;cursor:pointer;color:#999;font-size:15px;z-index:10" onclick="TP()">&times;</span><h3>All Locations</h3><div id="pc"></div></div>
+<div class="pbar" id="pb" style="display:none"><div id="pt">Loading...</div><div class="bar"><div class="fill" id="pf" style="width:0%"></div></div></div>
+<div class="info-badge" id="ib">Download & open in browser for full boundaries</div>
+
+<script>
+var UC={"48001":{"n":"Anderson","c":"#c41e24","r":"Texas"},"48005":{"n":"Angelina","c":"#c41e24","r":"Texas"},"48011":{"n":"Armstrong","c":"#c41e24","r":"Texas"},"48013":{"n":"Atascosa","c":"#c41e24","r":"Texas","nt":"*"},"48015":{"n":"Austin","c":"#c41e24","r":"Texas"},"48021":{"n":"Bastrop","c":"#c41e24","r":"Texas","nt":"*"},"48027":{"n":"Bell","c":"#c41e24","r":"Texas"},"48029":{"n":"Bexar","c":"#c41e24","r":"Texas"},"48031":{"n":"Blanco","c":"#c41e24","r":"Texas"},"48073":{"n":"Cherokee","c":"#c41e24","r":"Texas"},"48085":{"n":"Collin","c":"#c41e24","r":"Texas"},"48097":{"n":"Cooke","c":"#c41e24","r":"Texas"},"48099":{"n":"Coryell","c":"#c41e24","r":"Texas"},"48105":{"n":"Crockett","c":"#c41e24","r":"Texas"},"48125":{"n":"Dimmit","c":"#c41e24","r":"Texas"},"48135":{"n":"Edwards","c":"#c41e24","r":"Texas","nt":"*"},"48137":{"n":"Ellis","c":"#c41e24","r":"Texas"},"48149":{"n":"Fisher","c":"#c41e24","r":"Texas"},"48157":{"n":"Franklin","c":"#c41e24","r":"Texas","nt":"* (999)"},"48179":{"n":"Grayson","c":"#c41e24","r":"Texas"},"48209":{"n":"Hays","c":"#c41e24","r":"Texas"},"48215":{"n":"Hidalgo","c":"#c41e24","r":"Texas","nt":"*"},"48231":{"n":"Hutchinson","c":"#c41e24","r":"Texas"},"48233":{"n":"Irion","c":"#c41e24","r":"Texas"},"48253":{"n":"Karnes","c":"#c41e24","r":"Texas"},"48273":{"n":"Kleberg","c":"#c41e24","r":"Texas"},"48283":{"n":"Lavaca","c":"#c41e24","r":"Texas"},"48287":{"n":"Leon","c":"#c41e24","r":"Texas","nt":"*"},"48297":{"n":"Llano","c":"#c41e24","r":"Texas"},"48313":{"n":"Marion","c":"#c41e24","r":"Texas"},"48325":{"n":"Menard","c":"#c41e24","r":"Texas"},"48335":{"n":"Montague","c":"#c41e24","r":"Texas"},"48349":{"n":"Newton","c":"#c41e24","r":"Texas"},"48371":{"n":"Polk","c":"#c41e24","r":"Texas"},"48373":{"n":"Potter","c":"#c41e24","r":"Texas"},"48383":{"n":"Real","c":"#c41e24","r":"Texas"},"48385":{"n":"Red River","c":"#c41e24","r":"Texas"},"48423":{"n":"Somervell","c":"#c41e24","r":"Texas","nt":"*"},"48435":{"n":"Swisher","c":"#c41e24","r":"Texas"},"48439":{"n":"Tarrant","c":"#c41e24","r":"Texas"},"48441":{"n":"Taylor","c":"#c41e24","r":"Texas"},"48451":{"n":"Travis","c":"#c41e24","r":"Texas","nt":"*"},"48463":{"n":"Val Verde","c":"#c41e24","r":"Texas"},"48473":{"n":"Ward","c":"#c41e24","r":"Texas","nt":"*"},"48475":{"n":"Washington","c":"#c41e24","r":"Texas","nt":"*"},"48479":{"n":"Wharton","c":"#c41e24","r":"Texas"},"48485":{"n":"Wilbarger","c":"#c41e24","r":"Texas"},"48503":{"n":"Zapata","c":"#c41e24","r":"Texas"},"41029":{"n":"Jackson","c":"#27ae60","r":"Oregon"},"41067":{"n":"Washington","c":"#27ae60","r":"Oregon"},"41035":{"n":"Klamath","c":"#27ae60","r":"Oregon"},"41041":{"n":"Lincoln","c":"#27ae60","r":"Oregon"},"41043":{"n":"Linn","c":"#27ae60","r":"Oregon"},"41009":{"n":"Columbia","c":"#27ae60","r":"Oregon"},"53009":{"n":"Clallam","c":"#2980b9","r":"Washington","nt":"888"},"53021":{"n":"Franklin","c":"#2980b9","r":"Washington","nt":"999"},"53031":{"n":"Jefferson","c":"#2980b9","r":"Washington"},"53037":{"n":"Kittitas","c":"#2980b9","r":"Washington"},"53041":{"n":"Lewis","c":"#2980b9","r":"Washington"},"53053":{"n":"Pierce","c":"#2980b9","r":"Washington"},"53057":{"n":"Skagit","c":"#2980b9","r":"Washington","nt":"*"},"53061":{"n":"Snohomish","c":"#2980b9","r":"Washington"},"53077":{"n":"Yakima","c":"#2980b9","r":"Washington"},"06013":{"n":"Contra Costa","c":"#f39c12","r":"California"},"06073":{"n":"San Diego","c":"#f39c12","r":"California"}};
+var PV=[{"match":["Manitoba"],"name":"Manitoba","region":"Canada","note":"province","color":"#16a085"},{"match":["Ontario"],"name":"Ontario","region":"Canada","note":"province","color":"#16a085"},{"match":["Qu\u00e9bec","Quebec"],"name":"Quebec","region":"Canada","note":"province","color":"#16a085"},{"match":["New Brunswick"],"name":"New Brunswick","region":"Canada","note":"province","color":"#16a085"},{"match":["Newfoundland and Labrador"],"name":"Newfoundland and Labrador","region":"Canada","note":"province","color":"#16a085"},{"match":["Rajasthan"],"name":"Rajasthan","region":"India","note":"state","color":"#c0392b"},{"match":["Uttarakhand","Uttaranchal"],"name":"Uttarakhand","region":"India","note":"state","color":"#c0392b"},{"match":["Jammu and Kashmir","Jammu and Kashm\u012br"],"name":"Jammu and Kashmir","region":"India","note":"state","color":"#c0392b"},{"match":["Ladakh"],"name":"Ladakh","region":"India","note":"*, territory","color":"#c0392b"},{"match":["Odisha","Orissa"],"name":"Odisha","region":"India","note":"state","color":"#c0392b"},{"match":["Xizang","Tibet","Xizang Zizhiqu"],"name":"Tibet","region":"India/China","note":"region","color":"#c0392b"}];
+var LL=[{"q":"Huguenot, Staten Island, New York","name":"Huguenot","region":"Staten Island","lat":40.527,"lng":-74.192,"color":"#e74c3c"},{"q":"Great Kills, Staten Island, New York","name":"Great Kills","region":"Staten Island","lat":40.555,"lng":-74.152,"color":"#e74c3c"},{"q":"Jacksonville, Jackson County, Oregon","name":"Jacksonville","region":"Oregon","lat":42.314,"lng":-122.967,"color":"#27ae60"},{"q":"Ashland, Jackson County, Oregon","name":"Ashland","region":"Oregon","lat":42.195,"lng":-122.71,"color":"#27ae60"},{"q":"Talent, Jackson County, Oregon","name":"Talent","region":"Oregon","lat":42.21,"lng":-122.787,"color":"#27ae60"},{"q":"Butte Falls, Oregon","name":"Butte Falls","region":"Oregon","lat":42.542,"lng":-122.567,"color":"#27ae60"},{"q":"Prospect, Jackson County, Oregon","name":"Prospect","region":"Oregon","lat":42.711,"lng":-122.489,"color":"#27ae60"},{"q":"White City, Jackson County, Oregon","name":"White City","region":"Oregon","lat":42.419,"lng":-122.845,"color":"#27ae60"},{"q":"Camas, Clark County, Washington","name":"Camas","region":"Washington","lat":45.588,"lng":-122.4,"color":"#2980b9"},{"q":"Washougal, Washington","name":"Washougal","region":"Washington","lat":45.585,"lng":-122.347,"color":"#2980b9","note":"*"},{"q":"La Center, Washington","name":"La Center","region":"Washington","lat":45.863,"lng":-122.661,"color":"#2980b9"},{"q":"Vancouver, Clark County, Washington","name":"Vancouver","region":"Washington","lat":45.639,"lng":-122.662,"color":"#2980b9"},{"q":"Connell, Franklin County, Washington","name":"Connell","region":"Washington","lat":46.661,"lng":-118.861,"color":"#2980b9"},{"q":"Mathews Corner, Benton County, Washington","name":"Mathews Corner","region":"Washington","lat":46.271,"lng":-119.285,"color":"#2980b9"},{"q":"Sagemoor, Benton County, Washington","name":"Sagemoor","region":"Washington","lat":46.387,"lng":-119.377,"color":"#2980b9"},{"q":"Edwards, Benton County, Washington","name":"Edwards","region":"Washington","lat":46.32,"lng":-119.4,"color":"#2980b9"},{"q":"Schlomer, Benton County, Washington","name":"Schlomer","region":"Washington","lat":46.29,"lng":-119.35,"color":"#2980b9"},{"q":"Curry, Benton County, Washington","name":"Curry","region":"Washington","lat":46.28,"lng":-119.32,"color":"#2980b9"},{"q":"Sulphur, Benton County, Washington","name":"Sulphur","region":"Washington","lat":46.25,"lng":-119.38,"color":"#2980b9"},{"q":"Levey, Benton County, Washington","name":"Levey","region":"Washington","lat":46.31,"lng":-119.33,"color":"#2980b9"},{"q":"Pacific, King County, Washington","name":"Pacific","region":"Washington","lat":47.144,"lng":-122.248,"color":"#2980b9"},{"q":"University Place, Pierce County, Washington","name":"University Place","region":"Washington","lat":47.236,"lng":-122.537,"color":"#2980b9","note":"*"},{"q":"Burlington, Skagit County, Washington","name":"Burlington","region":"Washington","lat":48.475,"lng":-122.326,"color":"#2980b9"},{"q":"Mount Vernon, Skagit County, Washington","name":"Mt Vernon","region":"Washington","lat":48.421,"lng":-122.332,"color":"#2980b9"},{"q":"Sedro-Woolley, Washington","name":"Sedro-Woolley","region":"Washington","lat":48.511,"lng":-122.235,"color":"#2980b9"},{"q":"Cokedale, Skagit County, Washington","name":"Cokedale","region":"Washington","lat":48.5,"lng":-122.1,"color":"#2980b9"},{"q":"Concrete, Skagit County, Washington","name":"Concrete","region":"Washington","lat":48.539,"lng":-121.752,"color":"#2980b9"},{"q":"Van Horn, Skagit County, Washington","name":"Van Horn","region":"Washington","lat":48.52,"lng":-121.6,"color":"#2980b9"},{"q":"Cedar Mill, Washington County, Oregon","name":"Cedar Mill","region":"Oregon","lat":45.535,"lng":-122.8,"color":"#27ae60"},{"q":"Cornelius, Washington County, Oregon","name":"Cornelius","region":"Oregon","lat":45.519,"lng":-123.058,"color":"#27ae60"},{"q":"Hillsboro, Washington County, Oregon","name":"Hillsboro","region":"Oregon","lat":45.523,"lng":-122.99,"color":"#27ae60"},{"q":"Wilsonville, Clackamas County, Oregon","name":"Wilsonville","region":"Oregon","lat":45.3,"lng":-122.774,"color":"#27ae60"},{"q":"Aloha, Washington County, Oregon","name":"Aloha","region":"Oregon","lat":45.488,"lng":-122.853,"color":"#27ae60"},{"q":"Tigard, Washington County, Oregon","name":"Tigard","region":"Oregon","lat":45.431,"lng":-122.772,"color":"#27ae60","note":"kind of"},{"q":"Klamath Falls, Oregon","name":"Klamath Falls","region":"Oregon","lat":42.225,"lng":-121.782,"color":"#27ae60"},{"q":"Newport, Lincoln County, Oregon","name":"Newport","region":"Oregon","lat":44.637,"lng":-124.054,"color":"#27ae60"},{"q":"Albany, Linn County, Oregon","name":"Albany","region":"Oregon","lat":44.637,"lng":-123.106,"color":"#27ae60"},{"q":"Columbia City, Oregon","name":"Columbia City","region":"Oregon","lat":45.887,"lng":-122.818,"color":"#27ae60"},{"q":"Prescott, Columbia County, Oregon","name":"Prescott","region":"Oregon","lat":46.043,"lng":-122.883,"color":"#27ae60"},{"q":"Rainier, Columbia County, Oregon","name":"Rainier","region":"Oregon","lat":46.089,"lng":-122.938,"color":"#27ae60"},{"q":"Arcata, California","name":"Arcata","region":"California","lat":40.867,"lng":-124.083,"color":"#f39c12"},{"q":"Fortuna, California","name":"Fortuna","region":"California","lat":40.598,"lng":-124.157,"color":"#f39c12"},{"q":"Weaverville, California","name":"Weaverville","region":"California","lat":40.731,"lng":-122.942,"color":"#f39c12"},{"q":"Shasta, Shasta County, California","name":"Shasta","region":"California","lat":40.599,"lng":-122.392,"color":"#f39c12"},{"q":"Fall River Mills, California","name":"Fall River Mills","region":"California","lat":41.012,"lng":-121.427,"color":"#f39c12"},{"q":"Igo, Shasta County, California","name":"Igo","region":"California","lat":40.527,"lng":-122.534,"color":"#f39c12"},{"q":"Newport Beach, California","name":"Newport Beach","region":"California","lat":33.619,"lng":-117.93,"color":"#f39c12","note":"0s"},{"q":"Huntington Beach, California","name":"Huntington Beach","region":"California","lat":33.66,"lng":-118.0,"color":"#f39c12","note":"2 but 03"},{"q":"San Diego city, California","name":"San Diego","region":"California","lat":32.716,"lng":-117.161,"color":"#f39c12"},{"q":"Berkeley, California","name":"Berkeley","region":"California","lat":37.872,"lng":-122.273,"color":"#f39c12"},{"q":"San Francisco, California","name":"San Francisco","region":"California","lat":37.775,"lng":-122.419,"color":"#f39c12"},{"q":"Richmond, Contra Costa County, California","name":"Richmond","region":"California","lat":37.936,"lng":-122.348,"color":"#f39c12"},{"q":"Walnut Creek, California","name":"Walnut Creek","region":"California","lat":37.91,"lng":-122.065,"color":"#f39c12","note":"*"},{"q":"Antioch, California","name":"Antioch","region":"California","lat":37.978,"lng":-121.806,"color":"#f39c12"},{"q":"Calabasas, California","name":"Calabasas","region":"California","lat":34.126,"lng":-118.66,"color":"#f39c12"},{"q":"Glendale, California","name":"Glendale","region":"California","lat":34.143,"lng":-118.255,"color":"#f39c12","note":"100/200"},{"q":"Burbank, California","name":"Burbank","region":"California","lat":34.181,"lng":-118.309,"color":"#f39c12"},{"q":"Santa Clarita, California","name":"Santa Clarita","region":"California","lat":34.392,"lng":-118.543,"color":"#f39c12"},{"q":"Santa Catalina Island, California","name":"Catalina Island","region":"California","lat":33.343,"lng":-118.329,"color":"#f39c12"},{"q":"National City, California","name":"National City","region":"California","lat":32.678,"lng":-117.099,"color":"#f39c12"},{"q":"Vista, San Diego County, California","name":"Vista","region":"California","lat":33.2,"lng":-117.243,"color":"#f39c12"},{"q":"El Paso, Texas","name":"El Paso","region":"Texas","lat":31.762,"lng":-106.485,"color":"#c41e24"},{"q":"Fort Worth, Texas","name":"Fort Worth","region":"Texas","lat":32.756,"lng":-97.331,"color":"#c41e24"},{"q":"East Austin, Austin, Texas","name":"East Austin","region":"ATX - Travis County","lat":30.267,"lng":-97.743,"color":"#c41e24"},{"q":"East Cesar Chavez, Austin, Texas","name":"East Cesar Chavez","region":"ATX - Travis County","lat":30.25,"lng":-97.725,"color":"#c41e24","note":"*"},{"q":"Foster Heights, Austin, Texas","name":"Foster Heights","region":"ATX - Travis County","lat":30.27,"lng":-97.71,"color":"#c41e24"},{"q":"Rosewood, Austin, Texas","name":"Rosewood","region":"ATX - Travis County","lat":30.271,"lng":-97.72,"color":"#c41e24","note":"*"},{"q":"Bee Cave, Travis County, Texas","name":"Bee Cave","region":"ATX - Travis County","lat":30.309,"lng":-97.947,"color":"#c41e24"},{"q":"Round Rock, Williamson County, Texas","name":"Round Rock","region":"ATX - Travis County","lat":30.508,"lng":-97.679,"color":"#c41e24"},{"q":"Elgin, Bastrop County, Texas","name":"Elgin","region":"ATX - Travis County","lat":30.35,"lng":-97.37,"color":"#c41e24"},{"q":"Smithville, Bastrop County, Texas","name":"Smithville","region":"ATX - Travis County","lat":30.015,"lng":-97.159,"color":"#c41e24"},{"q":"Jonestown, Travis County, Texas","name":"Jonestown","region":"ATX - Travis County","lat":30.495,"lng":-97.929,"color":"#c41e24","note":"many 0s"},{"q":"Pflugerville, Travis County, Texas","name":"Pflugerville","region":"ATX - Travis County","lat":30.441,"lng":-97.62,"color":"#c41e24","note":"many 0s"},{"q":"Lakeway, Travis County, Texas","name":"Lakeway","region":"ATX - Travis County","lat":30.361,"lng":-97.949,"color":"#c41e24","note":"102"},{"q":"Point Venture, Travis County, Texas","name":"Point Venture","region":"ATX - Travis County","lat":30.392,"lng":-97.97,"color":"#c41e24"},{"q":"Webberville, Travis County, Texas","name":"Webberville","region":"ATX - Travis County","lat":30.232,"lng":-97.523,"color":"#c41e24","note":"many 0s"},{"q":"Lost Creek, Austin, Texas","name":"Lost Creek","region":"ATX - Travis County","lat":30.332,"lng":-97.99,"color":"#c41e24","note":"108"},{"q":"Manchaca, Travis County, Texas","name":"Manchaca","region":"ATX - Travis County","lat":30.155,"lng":-97.835,"color":"#c41e24","note":"many 00s"},{"q":"Shady Hollow, Austin, Texas","name":"Shady Hollow","region":"ATX - Travis County","lat":30.17,"lng":-97.82,"color":"#c41e24","note":"many 0s"},{"q":"Cedar Valley, Travis County, Texas","name":"Cedar Valley","region":"ATX - Travis County","lat":30.12,"lng":-97.86,"color":"#c41e24","note":"108"},{"q":"Cele, Travis County, Texas","name":"Cele","region":"ATX - Travis County","lat":30.38,"lng":-97.53,"color":"#c41e24"},{"q":"Del Valle, Travis County, Texas","name":"Del Valle","region":"ATX - Travis County","lat":30.165,"lng":-97.651,"color":"#c41e24","note":"102"},{"q":"Dunlap, Travis County, Texas","name":"Dunlap","region":"ATX - Travis County","lat":30.23,"lng":-97.58,"color":"#c41e24","note":"308"},{"q":"Elroy, Travis County, Texas","name":"Elroy","region":"ATX - Travis County","lat":30.18,"lng":-97.62,"color":"#c41e24"},{"q":"McNeil, Travis County, Texas","name":"McNeil","region":"ATX - Travis County","lat":30.44,"lng":-97.69,"color":"#c41e24","note":"603"},{"q":"Moore's Crossing, Austin, Texas","name":"Moore's Crossing","region":"ATX - Travis County","lat":30.18,"lng":-97.69,"color":"#c41e24"},{"q":"Pilot Knob, Travis County, Texas","name":"Pilot Knob","region":"ATX - Travis County","lat":30.15,"lng":-97.67,"color":"#c41e24"},{"q":"Round Mountain, Blanco County, Texas","name":"Round Mountain","region":"ATX - Travis County","lat":30.5,"lng":-98.18,"color":"#c41e24"},{"q":"Spicewood, Burnet County, Texas","name":"Spicewood","region":"ATX - Travis County","lat":30.47,"lng":-98.17,"color":"#c41e24"},{"q":"Dripping Springs, Hays County, Texas","name":"Dripping Springs","region":"Hays County TX","lat":30.19,"lng":-98.087,"color":"#c41e24"},{"q":"Wimberley, Hays County, Texas","name":"Wimberley","region":"Hays County TX","lat":29.998,"lng":-98.099,"color":"#c41e24"},{"q":"Bedford, Tarrant County, Texas","name":"Bedford","region":"Tarrant County TX","lat":32.844,"lng":-97.143,"color":"#c41e24"},{"q":"Blue Mound, Tarrant County, Texas","name":"Blue Mound","region":"Tarrant County TX","lat":32.832,"lng":-97.339,"color":"#c41e24"},{"q":"Forest Hill, Tarrant County, Texas","name":"Forest Hill","region":"Tarrant County TX","lat":32.672,"lng":-97.269,"color":"#c41e24"},{"q":"Lake Worth, Tarrant County, Texas","name":"Lake Worth","region":"Tarrant County TX","lat":32.809,"lng":-97.439,"color":"#c41e24"},{"q":"North Richland Hills, Texas","name":"North Richland Hills","region":"Tarrant County TX","lat":32.834,"lng":-97.229,"color":"#c41e24"},{"q":"Richland Hills, Texas","name":"Richland Hills","region":"Tarrant County TX","lat":32.817,"lng":-97.228,"color":"#c41e24"},{"q":"River Oaks, Tarrant County, Texas","name":"River Oaks","region":"Tarrant County TX","lat":32.767,"lng":-97.395,"color":"#c41e24"},{"q":"Westover Hills, Tarrant County, Texas","name":"Westover Hills","region":"Tarrant County TX","lat":32.749,"lng":-97.41,"color":"#c41e24"},{"q":"Westworth Village, Tarrant County, Texas","name":"Westworth Village","region":"Tarrant County TX","lat":32.759,"lng":-97.408,"color":"#c41e24"},{"q":"Santa Fe, New Mexico","name":"Santa Fe","region":"New Mexico","lat":35.687,"lng":-105.938,"color":"#e67e22"},{"q":"Farmington, New Mexico","name":"Farmington","region":"New Mexico","lat":36.728,"lng":-108.219,"color":"#e67e22"},{"q":"Jefferson City, Missouri","name":"Jefferson City","region":"Missouri","lat":38.577,"lng":-92.174,"color":"#8e44ad"},{"q":"New Haven, Connecticut","name":"New Haven","region":"Connecticut","lat":41.308,"lng":-72.928,"color":"#8e44ad"},{"q":"Hartford, Connecticut","name":"Hartford","region":"Connecticut","lat":41.766,"lng":-72.673,"color":"#8e44ad"},{"q":"Charlottesville, Virginia","name":"Charlottesville","region":"Virginia","lat":38.029,"lng":-78.477,"color":"#8e44ad"},{"q":"Naperville, Illinois","name":"Naperville","region":"Illinois","lat":41.751,"lng":-88.154,"color":"#8e44ad"},{"q":"Evanston, Illinois","name":"Evanston","region":"Illinois","lat":42.045,"lng":-87.688,"color":"#8e44ad"},{"q":"Oak Brook, Illinois","name":"Oak Brook","region":"Illinois","lat":41.833,"lng":-87.929,"color":"#8e44ad"},{"q":"Orland Park, Illinois","name":"Orland Park","region":"Illinois","lat":41.63,"lng":-87.858,"color":"#8e44ad"},{"q":"Ottawa, Ontario, Canada","name":"Ottawa","region":"Canada","lat":45.422,"lng":-75.697,"color":"#16a085"},{"q":"Copenhagen, Denmark","name":"Copenhagen","region":"Denmark","lat":55.676,"lng":12.568,"color":"#2c3e50"},{"q":"Horsens, Denmark","name":"Horsens","region":"Denmark","lat":55.861,"lng":9.85,"color":"#2c3e50"},{"q":"Roskilde, Denmark","name":"Roskilde","region":"Denmark","lat":55.642,"lng":12.088,"color":"#2c3e50"},{"q":"Narva, Estonia","name":"Narva","region":"Estonia","lat":59.377,"lng":28.19,"color":"#2c3e50"},{"q":"Frankfurt am Main, Germany","name":"Frankfurt","region":"Germany","lat":50.111,"lng":8.682,"color":"#2c3e50"},{"q":"Stuttgart, Germany","name":"Stuttgart","region":"Germany","lat":48.776,"lng":9.183,"color":"#2c3e50"},{"q":"Dresden, Germany","name":"Dresden","region":"Germany","lat":51.05,"lng":13.737,"color":"#2c3e50"},{"q":"Nuremberg, Germany","name":"Nuremberg","region":"Germany","lat":49.452,"lng":11.077,"color":"#2c3e50"},{"q":"Helsinki, Finland","name":"Helsinki","region":"Finland","lat":60.17,"lng":24.938,"color":"#2c3e50"},{"q":"Reykjavik, Iceland","name":"Reykjavik","region":"Iceland","lat":64.147,"lng":-21.943,"color":"#2c3e50"},{"q":"Heraklion, Crete, Greece","name":"Heraklion","region":"Greece","lat":35.339,"lng":25.144,"color":"#2c3e50"},{"q":"Caracas, Venezuela","name":"Caracas","region":"Venezuela","lat":10.481,"lng":-66.904,"color":"#d35400"},{"q":"Maracaibo, Venezuela","name":"Maracaibo","region":"Venezuela","lat":10.643,"lng":-71.613,"color":"#d35400"},{"q":"Valencia, Carabobo, Venezuela","name":"Valencia","region":"Venezuela","lat":10.162,"lng":-68.0,"color":"#d35400"},{"q":"Ciudad Guayana, Venezuela","name":"Ciudad Guayana","region":"Venezuela","lat":8.36,"lng":-62.647,"color":"#d35400"},{"q":"Mexico City, Mexico","name":"Mexico City","region":"Mexico","lat":19.433,"lng":-99.133,"color":"#d35400","note":"*"},{"q":"Guadalajara, Jalisco, Mexico","name":"Guadalajara","region":"Mexico","lat":20.66,"lng":-103.35,"color":"#d35400"},{"q":"Monterrey, Nuevo Leon, Mexico","name":"Monterrey","region":"Mexico","lat":25.687,"lng":-100.316,"color":"#d35400"},{"q":"Managua, Nicaragua","name":"Managua","region":"Nicaragua","lat":12.136,"lng":-86.251,"color":"#d35400"},{"q":"San Jose, Costa Rica","name":"San Jose","region":"Costa Rica","lat":9.928,"lng":-84.091,"color":"#d35400"},{"q":"Jaco, Puntarenas, Costa Rica","name":"Jaco","region":"Costa Rica","lat":9.617,"lng":-84.629,"color":"#d35400"},{"q":"Chongqing, China","name":"Chongqing","region":"China","lat":29.432,"lng":106.912,"color":"#c0392b"},{"q":"Beijing, China","name":"Beijing","region":"China","lat":39.904,"lng":116.407,"color":"#c0392b"},{"q":"Shenzhen, Guangdong, China","name":"Shenzhen - Shekou","region":"China","lat":22.487,"lng":113.918,"color":"#c0392b","note":"*"},{"q":"Kuala Lumpur, Malaysia","name":"Kuala Lumpur","region":"Malaysia","lat":3.139,"lng":101.687,"color":"#c0392b"},{"q":"Kajang, Selangor, Malaysia","name":"Kajang","region":"Malaysia","lat":3.0,"lng":101.783,"color":"#c0392b"},{"q":"Johor Bahru, Malaysia","name":"Johor Bahru","region":"Malaysia","lat":1.493,"lng":103.741,"color":"#c0392b"},{"q":"Thimphu, Bhutan","name":"Thimphu","region":"Bhutan","lat":27.473,"lng":89.639,"color":"#c0392b"},{"q":"Bishkek, Kyrgyzstan","name":"Bishkek","region":"Kyrgyzstan","lat":42.875,"lng":74.57,"color":"#c0392b"},{"q":"Baku, Azerbaijan","name":"Baku","region":"Azerbaijan","lat":40.409,"lng":49.867,"color":"#c0392b"},{"q":"Damascus, Syria","name":"Damascus","region":"Syria","lat":33.514,"lng":36.277,"color":"#e74c3c"},{"q":"Aleppo, Syria","name":"Aleppo","region":"Syria","lat":36.202,"lng":37.134,"color":"#e74c3c"},{"q":"Amman, Jordan","name":"Amman","region":"Jordan","lat":31.945,"lng":35.928,"color":"#e74c3c"},{"q":"Tripoli, Libya","name":"Tripoli","region":"Libya","lat":32.887,"lng":13.191,"color":"#e74c3c"},{"q":"Tunis, Tunisia","name":"Tunis","region":"Tunisia","lat":36.807,"lng":10.182,"color":"#e74c3c"},{"q":"Hammamet, Tunisia","name":"Hammamet","region":"Tunisia","lat":36.4,"lng":10.617,"color":"#e74c3c"},{"q":"Algiers, Algeria","name":"Algiers","region":"Algeria","lat":36.754,"lng":3.059,"color":"#e74c3c"},{"q":"Hamilton, Waikato, New Zealand","name":"Hamilton","region":"New Zealand","lat":-37.787,"lng":175.279,"color":"#1abc9c"}];
+var FS=new Set(Object.keys(UC));
+var LI={};
+
+var map=L.map('map',{center:[30,-10],zoom:3,zoomControl:true,worldCopyJump:true});
+var TL={roadmap:L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:20}),satellite:L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',{maxZoom:20}),terrain:L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}',{maxZoom:20})};
+var curT='roadmap';TL.roadmap.addTo(map);
+function ST(n){map.removeLayer(TL[curT]);TL[n].addTo(map);document.getElementById('btn-'+curT).classList.remove('active');document.getElementById('btn-'+n).classList.add('active');curT=n}
+function SV(v){document.querySelectorAll('.vb').forEach(function(b){b.classList.remove('active')});document.getElementById('vb-'+v).classList.add('active');if(v==='tx')map.fitBounds([[25.83,-106.65],[36.5,-93.51]],{padding:[20,20]});else if(v==='us')map.fitBounds([[24,-130],[62,-60]],{padding:[20,20]});else if(v==='pnw')map.fitBounds([[41.5,-125],[49,-119]],{padding:[20,20]});else map.fitBounds([[-45,-130],[70,145]],{padding:[20,20]})}
+var po=false;function TP(){po=!po;document.getElementById('panel').style.display=po?'block':'none'}
+
+function popup(nm,rg,nt,col,typ){var h='<div class="pn">'+nm;if(typ)h+=' <span class="ps" style="background:'+(col||'#888')+'">'+typ+'</span>';h+='</div><div class="pr">'+rg+'</div>';if(nt)h+='<div class="pnt">'+nt+'</div>';return h}
+function pstyle(c,o){return{fillColor:c||'#888',fillOpacity:o||0.3,color:c||'#888',weight:2,opacity:0.7}}
+
+var pb=document.getElementById('pb'),ptxt=document.getElementById('pt'),pfill=document.getElementById('pf');
+function SP(msg,pct){pb.style.display='block';ptxt.textContent=msg;pfill.style.width=pct+'%'}
+function HP(){pb.style.display='none'}
+
+// ===== COUNTIES =====
+var countyGJ=null;
+async function loadCounties(){
+  SP('Loading US county boundaries...',5);
+  try{
+    var r=await fetch('https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json',{signal:AbortSignal.timeout(15000)});
+    if(!r.ok)throw new Error('');
+    var d=await r.json();var geo=topojson.feature(d,d.objects.counties);
+    var sel=geo.features.filter(function(f){return FS.has(String(f.id||f.properties.GEOID||''))});
+    sel.forEach(function(f){var fid=String(f.id||f.properties.GEOID||'');f.properties._i=UC[fid];f.properties._f=fid});
+    countyGJ=L.geoJSON({type:"FeatureCollection",features:sel},{
+      style:function(f){var i=f.properties._i;return i?pstyle(i.c,0.3):{fillOpacity:0,opacity:0}},
+      onEachFeature:function(f,la){
+        var i=f.properties._i;if(!i)return;
+        la.bindPopup(popup(i.n+' County',i.r,i.nt||'',i.c,'COUNTY'),{closeButton:false});
+        la.on('mouseover',function(e){e.target.setStyle({fillOpacity:0.5,weight:3});e.target.bringToFront()});
+        la.on('mouseout',function(e){countyGJ.resetStyle(e.target)});
+        LI['county_'+f.properties._f]={layer:la};
+      }
+    }).addTo(map);
+    return sel.length;
+  }catch(e){return 0}
+}
+
+// ===== PROVINCES (Natural Earth admin-1) =====
+var provGJ=null;
+async function loadProvinces(){
+  SP('Loading province/state boundaries...',20);
+  try{
+    var urls=['https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_50m_admin_1_states_provinces.geojson',
+              'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_10m_admin_1_states_provinces.geojson'];
+    var d=null;
+    for(var u=0;u<urls.length;u++){
+      try{var r=await fetch(urls[u],{signal:AbortSignal.timeout(40000)});if(r.ok){d=await r.json();break}}catch(e){}
+    }
+    if(!d)throw new Error('');
+    var mm={};PV.forEach(function(p,i){p.match.forEach(function(m){mm[m.toLowerCase()]={idx:i,info:p}})});
+    var found=d.features.filter(function(f){
+      var nm=(f.properties.name||'').toLowerCase();
+      var nm2=(f.properties.name_en||'').toLowerCase();
+      var nm3=(f.properties.name_local||'').toLowerCase();
+      var nm4=(f.properties.gn_name||'').toLowerCase();
+      return mm[nm]||mm[nm2]||mm[nm3]||mm[nm4];
+    });
+    found.forEach(function(f){
+      var nm=(f.properties.name||'').toLowerCase();
+      var nm2=(f.properties.name_en||'').toLowerCase();
+      var nm3=(f.properties.name_local||'').toLowerCase();
+      var nm4=(f.properties.gn_name||'').toLowerCase();
+      f.properties._p=(mm[nm]||mm[nm2]||mm[nm3]||mm[nm4]).info;
+    });
+    if(found.length>0){
+      provGJ=L.geoJSON({type:"FeatureCollection",features:found},{
+        style:function(f){var p=f.properties._p;return p?pstyle(p.color,0.2):{fillOpacity:0,opacity:0}},
+        onEachFeature:function(f,la){
+          var p=f.properties._p;if(!p)return;
+          la.bindPopup(popup(p.name,p.region,p.note||'',p.color,'PROVINCE'),{closeButton:false});
+          la.on('mouseover',function(e){e.target.setStyle({fillOpacity:0.4,weight:3});e.target.bringToFront()});
+          la.on('mouseout',function(e){provGJ.resetStyle(e.target)});
+          LI['prov_'+p.name]={layer:la};
+        }
+      }).addTo(map);
+    }
+    return found.length;
+  }catch(e){return 0}
+}
+
+// ===== CITY/NEIGHBORHOOD BOUNDARIES (Nominatim) =====
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function fetchBdy(q){
+  try{
+    var r=await fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(q)+'&format=json&polygon_geojson=1&limit=1',{signal:AbortSignal.timeout(12000),headers:{'User-Agent':'AikBekarMap/1.0'}});
+    if(!r.ok)throw new Error('');
+    var d=await r.json();
+    if(d.length>0&&d[0].geojson&&(d[0].geojson.type==='Polygon'||d[0].geojson.type==='MultiPolygon'))return d[0].geojson;
+  }catch(e){}
+  return null;
+}
+
+async function loadLocs(){
+  var ok=0,fail=0,failNames=[];
+  for(var i=0;i<LL.length;i++){
+    var l=LL[i];
+    var pct=25+Math.round((i/LL.length)*70);
+    SP('Boundary '+(i+1)+'/'+LL.length+': '+l.name+' ('+ok+' loaded)',pct);
+    var geo=await fetchBdy(l.q);
+    if(geo){
+      var col=l.color;
+      var la=L.geoJSON({type:"Feature",geometry:geo,properties:{_l:l}},{
+        style:function(){return pstyle(col,0.35)},
+        onEachFeature:function(f,la2){
+          var ci=f.properties._l;
+          la2.bindPopup(popup(ci.name,ci.region,ci.note||'',ci.color,'BOUNDARY'),{closeButton:false});
+          la2.on('mouseover',function(e){e.target.setStyle({fillOpacity:0.55,weight:3});e.target.bringToFront()});
+          la2.on('mouseout',function(e){e.target.setStyle(pstyle(ci.color,0.35))});
+        }
+      }).addTo(map);
+      LI['loc_'+i]={layer:la};
+      ok++;
+    } else {
+      // Try alternate query without county/state qualifiers
+      var q2=l.name;
+      if(l.region.indexOf('Oregon')>=0) q2=l.name+', Oregon';
+      else if(l.region.indexOf('Washington')>=0&&l.region.indexOf('County')<0) q2=l.name+', Washington State';
+      else if(l.region.indexOf('California')>=0) q2=l.name+', California';
+      else if(l.region.indexOf('Texas')>=0||l.region.indexOf('ATX')>=0||l.region.indexOf('Tarrant')>=0||l.region.indexOf('Hays')>=0) q2=l.name+', Texas';
+      if(q2!==l.q){
+        await sleep(1100);
+        geo=await fetchBdy(q2);
+        if(geo){
+          var col2=l.color;
+          var la2=L.geoJSON({type:"Feature",geometry:geo,properties:{_l:l}},{
+            style:function(){return pstyle(col2,0.35)},
+            onEachFeature:function(f,la3){
+              var ci=f.properties._l;
+              la3.bindPopup(popup(ci.name,ci.region,ci.note||'',ci.color,'BOUNDARY'),{closeButton:false});
+              la3.on('mouseover',function(e){e.target.setStyle({fillOpacity:0.55,weight:3});e.target.bringToFront()});
+              la3.on('mouseout',function(e){e.target.setStyle(pstyle(ci.color,0.35))});
+            }
+          }).addTo(map);
+          LI['loc_'+i]={layer:la2};
+          ok++;geo=true;
+        }
+      }
+      if(!geo){fail++;failNames.push(l.name)}
+    }
+    if(i<LL.length-1) await sleep(1100);
+  }
+  return{ok:ok,fail:fail,failNames:failNames};
+}
+
+// ===== PANEL =====
+function buildPanel(){
+  var groups={},order=['Texas','Oregon','Washington','California','ATX - Travis County','Hays County TX','Tarrant County TX',
+    'New Mexico','Missouri','Connecticut','Virginia','Illinois','Staten Island','Canada','Mexico',
+    'Venezuela','Nicaragua','Costa Rica','Denmark','Estonia','Germany','Finland','Iceland','Greece',
+    'Tunisia','Algeria','Libya','Syria','Jordan','Azerbaijan','Kyrgyzstan','India','India/China',
+    'Bhutan','China','Malaysia','New Zealand'];
+  Object.keys(UC).forEach(function(fid){var c=UC[fid];if(!groups[c.r])groups[c.r]=[];groups[c.r].push({label:c.n+' County',id:'county_'+fid,note:c.nt||''})});
+  PV.forEach(function(p){if(!groups[p.region])groups[p.region]=[];groups[p.region].push({label:p.name,id:'prov_'+p.name,note:p.note||''})});
+  LL.forEach(function(l,i){if(!groups[l.region])groups[l.region]=[];groups[l.region].push({label:l.name,id:'loc_'+i,note:l.note||''})});
+  Object.keys(groups).forEach(function(r){if(order.indexOf(r)===-1)order.push(r)});
+  var h='';
+  order.forEach(function(r){if(!groups[r])return;h+='<div class="rg">'+r+' ('+groups[r].length+')</div>';groups[r].forEach(function(it){var nt=it.note?' <span style="color:#c41e24;font-size:9px">'+it.note+'</span>':'';h+='<div class="it" data-id="'+it.id+'">'+it.label+nt+'</div>'})});
+  document.getElementById('pc').innerHTML=h;
+}
+document.getElementById('pc').addEventListener('click',function(e){
+  var it=e.target.closest('.it');if(!it)return;
+  var id=it.dataset.id,entry=LI[id];if(!entry)return;
+  var la=entry.layer;
+  if(la.getBounds){try{map.fitBounds(la.getBounds(),{maxZoom:13,padding:[40,40]})}catch(e){}}
+  if(la.eachLayer)la.eachLayer(function(l){l.openPopup()});else if(la.openPopup)la.openPopup();
+});
+
+// ===== MAIN =====
+async function main(){
+  buildPanel();
+  var nc=await loadCounties();
+  SP('Counties: '+nc,15);
+  var np=await loadProvinces();
+  SP('Counties: '+nc+', Provinces: '+np,25);
+  var cr=await loadLocs();
+  HP();
+  var summary=nc+' counties, '+np+' provinces, '+cr.ok+' city/neighborhood boundaries';
+  if(cr.fail>0) summary+=' ('+cr.fail+' not found: '+cr.failNames.join(', ')+')';
+  document.getElementById('ib').textContent=summary;
+}
+main();
+</script></body></html>
